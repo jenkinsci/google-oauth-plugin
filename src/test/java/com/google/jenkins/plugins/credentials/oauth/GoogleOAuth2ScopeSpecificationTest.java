@@ -17,11 +17,15 @@ package com.google.jenkins.plugins.credentials.oauth;
 
 import static org.hamcrest.Matchers.hasItems;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThat;
 
 import com.cloudbees.plugins.credentials.domains.DomainSpecification.Result;
 import com.google.common.collect.ImmutableList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Set;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -85,6 +89,21 @@ public class GoogleOAuth2ScopeSpecificationTest {
         // good scopes match POSITIVEly and bad scopes match NEGATIVEly
         assertEquals(Result.POSITIVE, spec.test(goodReq));
         assertEquals(Result.NEGATIVE, spec.test(badReq));
+    }
+
+    @Test
+    public void testResolvedSmtpCapabilityMatchesGoogleScopeSpecification() {
+        OAuth2ScopeCapability smtp = OAuth2ScopeCapability.SMTP_AUTHENTICATE;
+        OAuth2ScopeRequirement requirement =
+                OAuth2CapabilityScopeResolver.resolve(GoogleRobotPrivateKeyCredentials.class, List.of(smtp, smtp));
+
+        assertNotNull(requirement);
+        Set<String> gmailScopes = Set.of("https://mail.google.com/");
+        assertEquals(gmailScopes, requirement.getScopes());
+        assertEquals(Result.POSITIVE, new GoogleOAuth2ScopeSpecification(gmailScopes).test(requirement));
+        assertEquals(Result.NEGATIVE, new GoogleOAuth2ScopeSpecification(GOOD_SCOPES).test(requirement));
+        assertNull(OAuth2CapabilityScopeResolver.resolve(
+                GoogleRobotPrivateKeyCredentials.class, List.of(smtp, OAuth2ScopeCapability.of("unsupported"))));
     }
 
     private static String GOOD_SCOPE1 = "foo";
